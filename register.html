@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Juvo</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container" style="max-width: 600px; min-height: 100vh; display: flex; align-items: center;">
+        <div class="glass-card" style="width: 100%;">
+            <h1 style="text-align: center; margin-bottom: 24px;">Create Account</h1>
+            
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('user')">User Registration</button>
+                <button class="tab-btn" onclick="switchTab('provider')">Provider Registration</button>
+            </div>
+            
+            <!-- User Registration Form -->
+            <form id="userRegisterForm" class="register-form">
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input type="text" id="userFullName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="userEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone *</label>
+                    <input type="tel" id="userPhone" placeholder="+923XXXXXXXXX" required>
+                </div>
+                <div class="form-group">
+                    <label>City *</label>
+                    <input type="text" id="userCity" placeholder="Islamabad" required>
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" id="userPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password *</label>
+                    <input type="password" id="userConfirmPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Register as User</button>
+            </form>
+            
+            <!-- Provider Registration Form -->
+            <form id="providerRegisterForm" class="register-form" style="display: none;">
+                <div class="form-group">
+                    <label>Provider Name *</label>
+                    <input type="text" id="providerName" required>
+                </div>
+                <div class="form-group">
+                    <label>Email *</label>
+                    <input type="email" id="providerEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Phone *</label>
+                    <input type="tel" id="providerPhone" placeholder="+923XXXXXXXXX" required>
+                </div>
+                <div class="form-group">
+                    <label>Service Category *</label>
+                    <select id="providerCategory" required>
+                        <option value="1">AC Technician</option>
+                        <option value="2">Plumber</option>
+                        <option value="3">Electrician</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Address *</label>
+                    <textarea id="providerAddress" rows="2" placeholder="Full address in Islamabad"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>City *</label>
+                    <input type="text" id="providerCity" value="Islamabad" required>
+                </div>
+                <div class="form-group">
+                    <label>Years Experience</label>
+                    <input type="number" id="providerExperience" value="5">
+                </div>
+                <div class="form-group">
+                    <label>Price Range</label>
+                    <input type="text" id="providerPrice" placeholder="Rs. 1000-2000">
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <input type="password" id="providerPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password *</label>
+                    <input type="password" id="providerConfirmPassword" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Register as Provider</button>
+            </form>
+            
+            <div style="text-align: center; margin-top: 24px;">
+                <a href="/login.html" style="color: #1a4b4b; text-decoration: none;">Already have an account? Login</a>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const userForm = document.getElementById('userRegisterForm');
+            const providerForm = document.getElementById('providerRegisterForm');
+            
+            if (tab === 'user') {
+                userForm.style.display = 'block';
+                providerForm.style.display = 'none';
+            } else {
+                userForm.style.display = 'none';
+                providerForm.style.display = 'block';
+            }
+        }
+        
+        // User Registration
+        document.getElementById('userRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const password = document.getElementById('userPassword').value;
+            const confirm = document.getElementById('userConfirmPassword').value;
+            
+            if (password !== confirm) {
+                showToast('Passwords do not match', 'error');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const response = await apiRequest('/auth/register/user', 'POST', {
+                    full_name: document.getElementById('userFullName').value,
+                    email: document.getElementById('userEmail').value,
+                    phone: document.getElementById('userPhone').value,
+                    city: document.getElementById('userCity').value,
+                    password: password
+                }, false);
+                
+                saveToken(response.tokens.access_token, 'user');
+                showToast('Registration successful!', 'success');
+                setTimeout(() => window.location.href = '/dashboard.html', 1000);
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        // Provider Registration
+        document.getElementById('providerRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const password = document.getElementById('providerPassword').value;
+            const confirm = document.getElementById('providerConfirmPassword').value;
+            
+            if (password !== confirm) {
+                showToast('Passwords do not match', 'error');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const response = await apiRequest('/auth/register/provider', 'POST', {
+                    name: document.getElementById('providerName').value,
+                    email: document.getElementById('providerEmail').value,
+                    phone: document.getElementById('providerPhone').value,
+                    service_category_id: parseInt(document.getElementById('providerCategory').value),
+                    address_text: document.getElementById('providerAddress').value,
+                    city: document.getElementById('providerCity').value,
+                    years_experience: parseInt(document.getElementById('providerExperience').value),
+                    price_range: document.getElementById('providerPrice').value,
+                    password: password,
+                    latitude: 33.6844,
+                    longitude: 73.0479
+                }, false);
+                
+                saveToken(response.tokens.access_token, 'provider');
+                showToast('Provider registration successful!', 'success');
+                setTimeout(() => window.location.href = '/provider-dashboard.html', 1000);
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+    </script>
+</body>
+</html>

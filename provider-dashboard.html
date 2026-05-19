@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Provider Dashboard - Juvo</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h1><i class="fas fa-briefcase"></i> Provider Dashboard</h1>
+            <button class="btn btn-outline" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('overview')">📊 Overview</button>
+            <button class="tab-btn" onclick="switchTab('slots')">⏰ Time Slots</button>
+            <button class="tab-btn" onclick="switchTab('bookings')">📅 Bookings</button>
+            <button class="tab-btn" onclick="switchTab('profile')">⚙️ Profile</button>
+        </div>
+        
+        <!-- Overview Section -->
+        <div id="overviewSection">
+            <div class="stats-grid" id="statsGrid"></div>
+            <div class="glass-card" id="recentBookings"></div>
+        </div>
+        
+        <!-- Time Slots Section -->
+        <div id="slotsSection" style="display: none;">
+            <div class="glass-card">
+                <h3>Create Time Slots</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label>Date</label>
+                        <input type="date" id="slotDate">
+                    </div>
+                    <div class="form-group">
+                        <label>Start Time</label>
+                        <input type="time" id="startTime" value="09:00">
+                    </div>
+                    <div class="form-group">
+                        <label>End Time</label>
+                        <input type="time" id="endTime" value="17:00">
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (minutes)</label>
+                        <select id="duration">
+                            <option value="30">30 min</option>
+                            <option value="60" selected>60 min</option>
+                            <option value="90">90 min</option>
+                            <option value="120">120 min</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="createTimeSlots()">Generate Slots</button>
+            </div>
+            <div style="margin-top: 30px;" id="existingSlots"></div>
+        </div>
+        
+        <!-- Bookings Section -->
+        <div id="bookingsSection" style="display: none;">
+            <div class="glass-card">
+                <div class="form-group">
+                    <label>Filter by Status</label>
+                    <select id="bookingFilter" onchange="loadProviderBookings()">
+                        <option value="">All</option>
+                        <option value="pending">Pending</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <div id="providerBookingsList"></div>
+            </div>
+        </div>
+        
+        <!-- Profile Section -->
+        <div id="profileSection" style="display: none;">
+            <div class="glass-card">
+                <form id="profileForm">
+                    <div class="form-group">
+                        <label>Provider Name</label>
+                        <input type="text" id="profileName">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="profilePhone">
+                    </div>
+                    <div class="form-group">
+                        <label>Address</label>
+                        <textarea id="profileAddress" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Years Experience</label>
+                        <input type="number" id="profileExperience">
+                    </div>
+                    <div class="form-group">
+                        <label>Price Range</label>
+                        <input type="text" id="profilePrice">
+                    </div>
+                    <div class="form-group">
+                        <label>Availability</label>
+                        <select id="profileAvailable">
+                            <option value="true">Available</option>
+                            <option value="false">Not Available</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        // Check authentication
+        if (!isAuthenticated() || getUserType() !== 'provider') {
+            window.location.href = '/login.html?type=provider';
+        }
+        
+        // Load dashboard on page load
+        loadAnalytics();
+        loadProviderBookings();
+        loadProfile();
+        loadExistingSlots();
+        
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('overviewSection').style.display = 'none';
+            document.getElementById('slotsSection').style.display = 'none';
+            document.getElementById('bookingsSection').style.display = 'none';
+            document.getElementById('profileSection').style.display = 'none';
+            
+            if (tab === 'overview') {
+                document.getElementById('overviewSection').style.display = 'block';
+                loadAnalytics();
+            } else if (tab === 'slots') {
+                document.getElementById('slotsSection').style.display = 'block';
+                loadExistingSlots();
+            } else if (tab === 'bookings') {
+                document.getElementById('bookingsSection').style.display = 'block';
+                loadProviderBookings();
+            } else if (tab === 'profile') {
+                document.getElementById('profileSection').style.display = 'block';
+                loadProfile();
+            }
+        }
+        
+        async function loadAnalytics() {
+            try {
+                const response = await apiRequest('/providers/analytics', 'GET');
+                
+                document.getElementById('statsGrid').innerHTML = `
+                    <div class="stat-card"><div class="stat-value">${response.total_bookings}</div><div class="stat-label">Total Bookings</div></div>
+                    <div class="stat-card"><div class="stat-value">${response.completed_bookings}</div><div class="stat-label">Completed</div></div>
+                    <div class="stat-card"><div class="stat-value">${response.cancelled_bookings}</div><div class="stat-label">Cancelled</div></div>
+                    <div class="stat-card"><div class="stat-value">${response.completion_rate}%</div><div class="stat-label">Completion Rate</div></div>
+                    <div class="stat-card"><div class="stat-value">${response.average_rating}⭐</div><div class="stat-label">Avg Rating</div></div>
+                    <div class="stat-card"><div class="stat-value">${response.utilization_rate}%</div><div class="stat-label">Utilization</div></div>
+                `;
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        async function loadExistingSlots() {
+            const slotsDiv = document.getElementById('existingSlots');
+            slotsDiv.innerHTML = '<div style="text-align: center; padding: 20px;">Loading slots...</div>';
+            
+            try {
+                const response = await apiRequest('/providers/slots', 'GET');
+                
+                if (!response.slots || response.slots.length === 0) {
+                    slotsDiv.innerHTML = '<div class="glass-card" style="text-align: center;">No time slots created yet.</div>';
+                    return;
+                }
+                
+                // Group slots by date
+                const slotsByDate = {};
+                response.slots.forEach(slot => {
+                    if (!slotsByDate[slot.date]) slotsByDate[slot.date] = [];
+                    slotsByDate[slot.date].push(slot);
+                });
+                
+                slotsDiv.innerHTML = Object.entries(slotsByDate).map(([date, slots]) => `
+                    <div class="glass-card" style="margin-bottom: 20px;">
+                        <h4>${formatDate(date)}</h4>
+                        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                            ${slots.map(slot => `
+                                <div style="background: ${slot.is_booked ? '#ffebee' : '#e8f5e9'}; padding: 8px 16px; border-radius: 10px; display: flex; align-items: center; gap: 10px;">
+                                    <span>${formatTime(slot.time)}</span>
+                                    <span style="font-size: 12px;">${slot.is_booked ? '📅 Booked' : '✅ Available'}</span>
+                                    ${!slot.is_booked ? `<button class="btn btn-danger" style="padding: 4px 12px; font-size: 12px;" onclick="deleteSlot(${slot.id})">Delete</button>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                slotsDiv.innerHTML = `<div class="glass-card" style="text-align: center; color: red;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function createTimeSlots() {
+            const date = document.getElementById('slotDate').value;
+            if (!date) {
+                showToast('Please select a date', 'warning');
+                return;
+            }
+            
+            showLoading();
+            try {
+                await apiRequest('/providers/slots', 'POST', {
+                    slot_date: date,
+                    start_time: document.getElementById('startTime').value,
+                    end_time: document.getElementById('endTime').value,
+                    duration_minutes: parseInt(document.getElementById('duration').value)
+                });
+                
+                showToast('Time slots created successfully!', 'success');
+                loadExistingSlots();
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function deleteSlot(slotId) {
+            if (!confirm('Delete this time slot?')) return;
+            
+            showLoading();
+            try {
+                await apiRequest(`/providers/slots/${slotId}`, 'DELETE');
+                showToast('Slot deleted successfully', 'success');
+                loadExistingSlots();
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function loadProviderBookings() {
+            const status = document.getElementById('bookingFilter')?.value || '';
+            const bookingsDiv = document.getElementById('providerBookingsList');
+            bookingsDiv.innerHTML = '<div style="text-align: center; padding: 20px;">Loading bookings...</div>';
+            
+            try {
+                const params = status ? `?status=${status}` : '';
+                const response = await apiRequest(`/providers/bookings${params}`, 'GET');
+                
+                if (!response.bookings || response.bookings.length === 0) {
+                    bookingsDiv.innerHTML = '<div class="glass-card" style="text-align: center;">No bookings found.</div>';
+                    return;
+                }
+                
+                bookingsDiv.innerHTML = response.bookings.map(booking => `
+                    <div class="booking-card">
+                        <div class="booking-header">
+                            <span class="booking-ref">${booking.booking_reference}</span>
+                            <span class="status-badge ${getStatusBadgeClass(booking.status)}">${formatStatus(booking.status)}</span>
+                        </div>
+                        <div class="booking-details">
+                            <span><i class="fas fa-user"></i> ${booking.user_name || 'N/A'}</span>
+                            <span><i class="fas fa-phone"></i> ${booking.user_phone}</span>
+                            <span><i class="fas fa-calendar"></i> ${formatDate(booking.scheduled_date)}</span>
+                            <span><i class="fas fa-clock"></i> ${formatTime(booking.scheduled_time)}</span>
+                        </div>
+                        <div class="booking-actions" id="actions-${booking.id}">
+                            ${getStatusButtons(booking.status, booking.id)}
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                bookingsDiv.innerHTML = `<div class="glass-card" style="text-align: center; color: red;">Error: ${error.message}</div>`;
+            }
+        }
+        
+        function getStatusButtons(currentStatus, bookingId) {
+            const actions = {
+                'pending': '<button class="btn btn-success" onclick="updateBookingStatus(' + bookingId + ', \'confirmed\')">Confirm</button>',
+                'confirmed': '<button class="btn btn-primary" onclick="updateBookingStatus(' + bookingId + ', \'in_progress\')">Start</button>',
+                'in_progress': '<button class="btn btn-success" onclick="updateBookingStatus(' + bookingId + ', \'completed\')">Complete</button>',
+                'completed': '<span style="color: green;">✓ Completed</span>',
+                'cancelled': '<span style="color: red;">✗ Cancelled</span>'
+            };
+            return actions[currentStatus] || '';
+        }
+        
+        async function updateBookingStatus(bookingId, status) {
+            showLoading();
+            try {
+                await apiRequest(`/providers/bookings/${bookingId}/status`, 'PATCH', { status: status });
+                showToast(`Booking ${status} successfully`, 'success');
+                loadProviderBookings();
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function loadProfile() {
+            try {
+                const response = await apiRequest('/providers/profile', 'GET');
+                document.getElementById('profileName').value = response.name || '';
+                document.getElementById('profilePhone').value = response.phone || '';
+                document.getElementById('profileAddress').value = response.address_text || '';
+                document.getElementById('profileExperience').value = response.years_experience || '';
+                document.getElementById('profilePrice').value = response.price_range || '';
+                document.getElementById('profileAvailable').value = response.is_available ? 'true' : 'false';
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+        
+        document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading();
+            try {
+                await apiRequest('/providers/profile', 'PATCH', {
+                    name: document.getElementById('profileName').value,
+                    phone: document.getElementById('profilePhone').value,
+                    address_text: document.getElementById('profileAddress').value,
+                    years_experience: parseInt(document.getElementById('profileExperience').value),
+                    price_range: document.getElementById('profilePrice').value,
+                    is_available: document.getElementById('profileAvailable').value === 'true'
+                });
+                showToast('Profile updated successfully', 'success');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        });
+        
+        function logout() {
+            clearToken();
+            window.location.href = '/login.html';
+        }
+        
+        // Set default date for slot creation
+        document.getElementById('slotDate').valueAsDate = new Date();
+    </script>
+</body>
+</html>

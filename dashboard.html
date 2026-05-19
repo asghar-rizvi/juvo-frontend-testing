@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Juvo</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Additional styles for cleaner message display */
+        .message-content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .message-content p {
+            margin: 0 0 8px 0;
+        }
+        
+        .message-content strong, 
+        .message-content b {
+            font-weight: 600;
+            color: inherit;
+        }
+        
+        /* Clean provider card inside chat */
+        .chat-provider-card {
+            background: white;
+            border-radius: 16px;
+            margin: 16px 0;
+            overflow: hidden;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: 1px solid #eef2f6;
+        }
+        
+        .chat-provider-header {
+            background: linear-gradient(135deg, #1a4b4b 0%, #1a5c5c 100%);
+            padding: 16px 20px;
+            color: white;
+        }
+        
+        .chat-provider-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        
+        .chat-provider-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .chat-provider-body {
+            padding: 16px 20px;
+        }
+        
+        .chat-provider-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #eef2f6;
+            font-size: 14px;
+        }
+        
+        .chat-slot-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        
+        .chat-slot-btn {
+            padding: 8px 20px;
+            background: #f0f5f5;
+            border: 1px solid #dce5e5;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1a4b4b;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .chat-slot-btn:hover {
+            background: #1a4b4b;
+            color: white;
+            border-color: #1a4b4b;
+            transform: translateY(-2px);
+        }
+        
+        /* Clean bot message */
+        .bot-message-card {
+            background: white;
+            border-radius: 18px;
+            padding: 16px 20px;
+            max-width: 85%;
+            border: 1px solid #eef2f6;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+        }
+        
+        /* Remove markdown artifacts */
+        .no-markdown {
+            white-space: normal;
+            line-height: 1.5;
+        }
+        
+        .no-markdown h3, .no-markdown h4 {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+            font-weight: 600;
+        }
+        
+        /* Booking confirmation card */
+        .confirmation-card {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border-left: 4px solid #2e7d32;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <div>
+                <h1 style="margin: 0;"><i class="fas fa-concierge-bell"></i> Juvo</h1>
+                <p style="color: #6c757d; margin: 5px 0 0;">Your trusted service partner</p>
+            </div>
+            <button class="btn btn-outline" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('chat')">💬 Chat Assistant</button>
+            <button class="tab-btn" onclick="switchTab('bookings')">📋 My Bookings</button>
+        </div>
+        
+        <!-- Chat Section -->
+        <div id="chatSection">
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message bot">
+                        <div class="message-content bot-message-card">
+                            <i class="fas fa-robot" style="margin-right: 8px; color: #1a4b4b;"></i>
+                            Welcome to Juvo! 👋<br><br>
+                            I'll help you find the best service providers in your area.<br><br>
+                            <strong>Try saying:</strong><br>
+                            • "I need an electrician today in F-10"<br>
+                            • "I need a plumber tomorrow in G-13"<br>
+                            • "AC technician chahiye kal G-13 mein"
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chatInput" placeholder="Type your message..." onkeypress="if(event.key==='Enter') sendMessage()">
+                    <button class="btn btn-primary" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i> Send
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bookings Section (hidden initially) -->
+        <div id="bookingsSection" style="display: none;">
+            <div id="bookingsList"></div>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        let currentSessionId = null;
+        
+        if (!isAuthenticated() || getUserType() !== 'user') {
+            window.location.href = '/login.html';
+        }
+        
+        loadBookings();
+        
+        function switchTab(tab) {
+            const tabs = document.querySelectorAll('.tab-btn');
+            tabs.forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const chatSection = document.getElementById('chatSection');
+            const bookingsSection = document.getElementById('bookingsSection');
+            
+            if (tab === 'chat') {
+                chatSection.style.display = 'block';
+                bookingsSection.style.display = 'none';
+            } else {
+                chatSection.style.display = 'none';
+                bookingsSection.style.display = 'block';
+                loadBookings();
+            }
+        }
+        
+        function cleanMarkdown(text) {
+            // Remove markdown bold/italic markers
+            let cleaned = text.replace(/\*\*(.*?)\*\*/g, '$1');
+            cleaned = cleaned.replace(/\*(.*?)\*/g, '$1');
+            cleaned = cleaned.replace(/__/g, '');
+            // Replace markdown headers with styled spans
+            cleaned = cleaned.replace(/^### (.*?)$/gm, '<strong>$1</strong>');
+            cleaned = cleaned.replace(/^## (.*?)$/gm, '<strong>$1</strong>');
+            cleaned = cleaned.replace(/^# (.*?)$/gm, '<strong>$1</strong>');
+            // Convert line breaks
+            cleaned = cleaned.replace(/\n/g, '<br>');
+            return cleaned;
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            showLoading();
+            
+            try {
+                let response;
+                
+                if (!currentSessionId) {
+                    response = await apiRequest('/chat/start', 'POST', { initial_message: message });
+                    currentSessionId = response.session_id;
+                } else {
+                    response = await apiRequest('/chat/message', 'POST', { session_id: currentSessionId, message: message });
+                }
+                
+                // Check if providers are returned
+                if (response.providers && response.providers.length > 0) {
+                    addProviderCards(response.providers, response.session_id);
+                } 
+                // Check if booking was created (response has booking_id)
+                else if (response.booking_id) {
+                    addBookingConfirmation(response);
+                    showToast('Booking confirmed! Check "My Bookings" tab.', 'success');
+                    loadBookings();
+                } 
+                // Regular text response
+                else if (response.agent_message) {
+                    addMessage(cleanMarkdown(response.agent_message), 'bot');
+                }
+                
+            } catch (error) {
+                addMessage('Sorry, something went wrong. Please try again.', 'bot');
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function addMessage(text, sender, isHtml = false) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            if (sender === 'bot') contentDiv.classList.add('bot-message-card');
+            
+            if (isHtml) {
+                contentDiv.innerHTML = text;
+            } else {
+                contentDiv.innerHTML = text.replace(/\n/g, '<br>');
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function addProviderCards(providers, sessionId) {
+            const messagesDiv = document.getElementById('chatMessages');
+            
+            // Add a header message
+            const headerDiv = document.createElement('div');
+            headerDiv.className = 'message bot';
+            headerDiv.innerHTML = `<div class="message-content bot-message-card">
+                <i class="fas fa-search" style="margin-right: 6px;"></i> 
+                <strong>Here are the available providers:</strong>
+            </div>`;
+            messagesDiv.appendChild(headerDiv);
+            
+            providers.forEach((provider, idx) => {
+                const cardDiv = document.createElement('div');
+                cardDiv.className = 'chat-provider-card';
+                cardDiv.style.margin = '16px 0';
+                cardDiv.style.marginLeft = '48px';
+                
+                const timeSlotsHtml = provider.time_slots.map((slot, slotIdx) => 
+                    `<button class="chat-slot-btn" onclick="selectProviderSlot('${sessionId}', ${idx + 1}, ${slotIdx + 1})">
+                        🕐 ${formatTime(slot.slot_time)}
+                    </button>`
+                ).join('');
+                
+                const verifiedBadge = provider.is_verified ? 
+                    '<span style="color: #2e7d32;"><i class="fas fa-check-circle"></i> Verified</span>' : 
+                    '<span style="color: #ef6c00;"><i class="fas fa-clock"></i> Awaiting Verification</span>';
+                
+                cardDiv.innerHTML = `
+                    <div class="chat-provider-header">
+                        <div class="chat-provider-name">${provider.name}</div>
+                        <div class="chat-provider-meta">
+                            <span><i class="fas fa-star"></i> ${provider.rating} (${provider.total_reviews} reviews)</span>
+                            <span><i class="fas fa-map-marker-alt"></i> ${provider.distance_km} km away</span>
+                        </div>
+                    </div>
+                    <div class="chat-provider-body">
+                        <div class="chat-provider-info">
+                            <span><i class="fas fa-tag"></i> ${provider.price_range || 'Call for quote'}</span>
+                            ${verifiedBadge}
+                        </div>
+                        <div style="margin-top: 8px;">
+                            <i class="fas fa-clock"></i> <strong>Available time slots:</strong>
+                        </div>
+                        <div class="chat-slot-buttons">
+                            ${timeSlotsHtml}
+                        </div>
+                    </div>
+                `;
+                
+                messagesDiv.appendChild(cardDiv);
+            });
+            
+            // Add instruction message
+            const instructionDiv = document.createElement('div');
+            instructionDiv.className = 'message bot';
+            instructionDiv.innerHTML = `<div class="message-content bot-message-card" style="background: #f0f5f5;">
+                <i class="fas fa-lightbulb" style="margin-right: 6px; color: #ef6c00;"></i>
+                <strong>How to book:</strong> Click on any time slot button above to book instantly!
+            </div>`;
+            messagesDiv.appendChild(instructionDiv);
+            
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        async function selectProviderSlot(sessionId, providerNum, slotNum) {
+            showLoading();
+            try {
+                const response = await apiRequest('/chat/message', 'POST', {
+                    session_id: sessionId,
+                    message: `provider ${providerNum}, slot ${slotNum}`
+                });
+                
+                if (response.booking_id) {
+                    addBookingConfirmation(response);
+                    showToast('Booking confirmed!', 'success');
+                    loadBookings();
+                } else if (response.agent_message) {
+                    addMessage(cleanMarkdown(response.agent_message), 'bot');
+                }
+            } catch (error) {
+                addMessage('Sorry, that time slot is no longer available. Please try another one.', 'bot');
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function addBookingConfirmation(response) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const confirmDiv = document.createElement('div');
+            confirmDiv.className = 'message bot';
+            
+            // Extract data from response
+            const bookingRef = response.booking_reference || response.context_data?.booking_reference || 'BK-' + response.booking_id;
+            const providerName = response.provider_name || response.selected_provider_name || 'Service Provider';
+            const rating = response.rating || '4.5';
+            const reviews = response.total_reviews || '0';
+            
+            // Get date and time properly
+            let scheduledDate = response.scheduled_date || response.booking_date;
+            let scheduledTime = response.scheduled_time || response.booking_time;
+            
+            // If date is from time_slot object
+            if (response.time_slot) {
+                scheduledDate = response.time_slot.slot_date;
+                scheduledTime = response.time_slot.slot_time;
+            }
+            
+            // Format date properly
+            let formattedDate = 'Date to be confirmed';
+            let formattedTime = 'Time to be confirmed';
+            
+            if (scheduledDate) {
+                try {
+                    const dateObj = new Date(scheduledDate);
+                    if (!isNaN(dateObj.getTime())) {
+                        formattedDate = dateObj.toLocaleDateString('en-PK', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                        });
+                    }
+                } catch(e) {
+                    formattedDate = scheduledDate;
+                }
+            }
+            
+            if (scheduledTime) {
+                formattedTime = scheduledTime.slice(0, 5);
+            }
+            
+            confirmDiv.innerHTML = `
+                <div class="message-content bot-message-card confirmation-card" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 4px solid #2e7d32;">
+                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
+                        <div style="background: #2e7d32; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-check" style="color: white; font-size: 20px;"></i>
+                        </div>
+                        <div>
+                            <strong style="font-size: 18px; color: #1a4b4b;">Booking Confirmed!</strong>
+                            <div style="font-size: 12px; color: #2e7d32;">✓ Your service is confirmed</div>
+                        </div>
+                    </div>
+                    <div style="background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px;">
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i class="fas fa-ticket-alt" style="color: #1a4b4b; width: 20px;"></i>
+                            <span><strong>Reference:</strong> ${bookingRef}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i class="fas fa-user" style="color: #1a4b4b; width: 20px;"></i>
+                            <span><strong>Provider:</strong> ${providerName}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i class="fas fa-star" style="color: #ffc107; width: 20px;"></i>
+                            <span><strong>Rating:</strong> ${rating} ⭐ (${reviews} reviews)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                            <i class="fas fa-calendar" style="color: #1a4b4b; width: 20px;"></i>
+                            <span><strong>Date:</strong> ${formattedDate}</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="fas fa-clock" style="color: #1a4b4b; width: 20px;"></i>
+                            <span><strong>Time:</strong> ${formattedTime}</span>
+                        </div>
+                    </div>
+                    <div style="background: #e8f5e9; border-radius: 10px; padding: 12px; text-align: center;">
+                        <i class="fas fa-envelope"></i> A confirmation has been sent to your phone
+                    </div>
+                </div>
+            `;
+            
+            messagesDiv.appendChild(confirmDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        async function loadBookings() {
+            const bookingsDiv = document.getElementById('bookingsList');
+            bookingsDiv.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="spinner"></div> Loading...</div>';
+            
+            try {
+                const response = await apiRequest('/bookings', 'GET');
+                
+                if (!response.bookings || response.bookings.length === 0) {
+                    bookingsDiv.innerHTML = `
+                        <div class="glass-card" style="text-align: center;">
+                            <i class="fas fa-calendar-alt" style="font-size: 48px; color: #c9a03d; margin-bottom: 16px;"></i>
+                            <h3>No Bookings Yet</h3>
+                            <p style="color: #6c757d;">Start a chat to book your first service!</p>
+                            <button class="btn btn-primary" onclick="switchTab('chat')">Start Chat</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                bookingsDiv.innerHTML = response.bookings.map(booking => `
+                    <div class="booking-card">
+                        <div class="booking-header">
+                            <span class="booking-ref"><i class="fas fa-receipt"></i> ${booking.booking_reference}</span>
+                            <span class="status-badge ${getStatusBadgeClass(booking.status)}">${formatStatus(booking.status)}</span>
+                        </div>
+                        <div class="booking-details">
+                            <span><i class="fas fa-user"></i> ${booking.provider_name}</span>
+                            <span><i class="fas fa-calendar"></i> ${formatDate(booking.scheduled_date)}</span>
+                            <span><i class="fas fa-clock"></i> ${formatTime(booking.scheduled_time)}</span>
+                        </div>
+                        ${booking.status === 'pending' ? `
+                            <div class="booking-actions">
+                                <button class="btn btn-danger btn-sm" onclick="cancelBooking(${booking.id})">
+                                    <i class="fas fa-times"></i> Cancel Booking
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                bookingsDiv.innerHTML = `<div class="glass-card" style="text-align: center; color: var(--error);">Error loading bookings: ${error.message}</div>`;
+            }
+        }
+        
+        async function cancelBooking(bookingId) {
+            if (!confirm('Are you sure you want to cancel this booking?')) return;
+            
+            showLoading();
+            try {
+                await apiRequest(`/bookings/${bookingId}/cancel`, 'PATCH', { cancellation_reason: 'Cancelled by user' });
+                showToast('Booking cancelled successfully', 'success');
+                loadBookings();
+                
+                // Also update chat if open
+                const chatMessages = document.getElementById('chatMessages');
+                const cancelMsg = document.createElement('div');
+                cancelMsg.className = 'message bot';
+                cancelMsg.innerHTML = `<div class="message-content bot-message-card">
+                    <i class="fas fa-info-circle"></i> Your booking has been cancelled.
+                </div>`;
+                chatMessages.appendChild(cancelMsg);
+                
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        function logout() {
+            clearToken();
+            window.location.href = '/login.html';
+        }
+    </script>
+</body>
+</html>

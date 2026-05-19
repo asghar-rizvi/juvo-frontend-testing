@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juvo - Your Trusted Service Partner</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Hero Section -->
+        <div class="glass-card" style="text-align: center; margin-bottom: 40px;">
+            <h1 style="font-size: 48px; margin-bottom: 16px; background: linear-gradient(135deg, #1a4b4b 0%, #1a6b6b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                Juvo
+            </h1>
+            <p style="font-size: 18px; color: #6c757d; margin-bottom: 32px;">Your trusted service partner for home and business</p>
+            
+            <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap;">
+                <a href="/login.html?type=user" class="btn btn-primary" style="text-decoration: none;">
+                    <i class="fas fa-user"></i> User Login
+                </a>
+                <a href="/login.html?type=provider" class="btn btn-secondary" style="text-decoration: none;">
+                    <i class="fas fa-briefcase"></i> Provider Login
+                </a>
+                <a href="/register.html" class="btn btn-outline" style="text-decoration: none;">
+                    <i class="fas fa-user-plus"></i> Create Account
+                </a>
+            </div>
+        </div>
+        
+        <!-- Features Section -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 40px;">
+            <div class="glass-card" style="text-align: center;">
+                <i class="fas fa-headset" style="font-size: 48px; color: #1a4b4b; margin-bottom: 16px;"></i>
+                <h3>24/7 Support</h3>
+                <p style="color: #6c757d;">Round-the-clock assistance for all your service needs</p>
+            </div>
+            <div class="glass-card" style="text-align: center;">
+                <i class="fas fa-shield-alt" style="font-size: 48px; color: #1a4b4b; margin-bottom: 16px;"></i>
+                <h3>Verified Professionals</h3>
+                <p style="color: #6c757d;">All service providers are background verified</p>
+            </div>
+            <div class="glass-card" style="text-align: center;">
+                <i class="fas fa-clock" style="font-size: 48px; color: #1a4b4b; margin-bottom: 16px;"></i>
+                <h3>Instant Booking</h3>
+                <p style="color: #6c757d;">Book services in minutes with our AI assistant</p>
+            </div>
+        </div>
+        
+        <!-- Services Section -->
+        <div class="glass-card">
+            <h2 style="text-align: center; margin-bottom: 24px;">Our Services</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-wind" style="font-size: 32px; color: #1a4b4b;"></i>
+                    <h4 style="margin-top: 10px;">AC Technician</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Installation, repair, and maintenance</p>
+                </div>
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-wrench" style="font-size: 32px; color: #1a4b4b;"></i>
+                    <h4 style="margin-top: 10px;">Plumber</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Pipe fixing, installation, and repair</p>
+                </div>
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-bolt" style="font-size: 32px; color: #1a4b4b;"></i>
+                    <h4 style="margin-top: 10px;">Electrician</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Wiring, installation, and repairs</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 40px; padding: 20px; color: #6c757d; font-size: 14px;">
+            <p>&copy; 2024 Juvo. All rights reserved.</p>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+    <script>
+        // Check if already logged in
+        if (isAuthenticated()) {
+            const userType = getUserType();
+            if (userType === 'user') window.location.href = '/dashboard.html';
+            else if (userType === 'provider') window.location.href = '/provider-dashboard.html';
+        }
+    </script>
+</body>
+</html>
