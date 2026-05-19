@@ -1,6 +1,6 @@
 // script.js - Shared Utilities
 
-const API_BASE = 'http://localhost:8000/api/v1';
+const API_BASE = 'https://juvo-el1s.onrender.com/api/v1';
 
 // Storage helpers
 function saveToken(token, userType) {

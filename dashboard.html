@@ -367,26 +367,18 @@
             const confirmDiv = document.createElement('div');
             confirmDiv.className = 'message bot';
             
-            // Extract data from response
-            const bookingRef = response.booking_reference || response.context_data?.booking_reference || 'BK-' + response.booking_id;
-            const providerName = response.provider_name || response.selected_provider_name || 'Service Provider';
-            const rating = response.rating || '4.5';
-            const reviews = response.total_reviews || '0';
+            // Use ONLY structured data from response
+            const bookingRef = response.booking_reference;
+            const providerName = response.provider_name;
+            const rating = response.provider_rating;
+            const reviews = response.provider_reviews;
+            const providerPhone = response.provider_phone;
+            const priceRange = response.provider_price_range;
+            const scheduledDate = response.scheduled_date;
+            const scheduledTime = response.scheduled_time;
             
-            // Get date and time properly
-            let scheduledDate = response.scheduled_date || response.booking_date;
-            let scheduledTime = response.scheduled_time || response.booking_time;
-            
-            // If date is from time_slot object
-            if (response.time_slot) {
-                scheduledDate = response.time_slot.slot_date;
-                scheduledTime = response.time_slot.slot_time;
-            }
-            
-            // Format date properly
+            // Format date
             let formattedDate = 'Date to be confirmed';
-            let formattedTime = 'Time to be confirmed';
-            
             if (scheduledDate) {
                 try {
                     const dateObj = new Date(scheduledDate);
@@ -397,50 +389,62 @@
                             day: 'numeric' 
                         });
                     }
-                } catch(e) {
-                    formattedDate = scheduledDate;
-                }
+                } catch(e) {}
             }
             
+            // Format time
+            let formattedTime = 'Time to be confirmed';
             if (scheduledTime) {
                 formattedTime = scheduledTime.slice(0, 5);
             }
             
             confirmDiv.innerHTML = `
-                <div class="message-content bot-message-card confirmation-card" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 4px solid #2e7d32;">
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 16px;">
-                        <div style="background: #2e7d32; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;">
-                            <i class="fas fa-check" style="color: white; font-size: 20px;"></i>
+                <div class="message-content bot-message-card confirmation-card" style="background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); border-left: 4px solid #2e7d32; padding: 0;">
+                    <div style="padding: 20px;">
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
+                            <div style="background: #2e7d32; border-radius: 50%; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-check" style="color: white; font-size: 24px;"></i>
+                            </div>
+                            <div>
+                                <strong style="font-size: 20px; color: #1a4b4b;">Booking Confirmed!</strong>
+                                <div style="font-size: 13px; color: #2e7d32;">✓ Your service is confirmed</div>
+                            </div>
                         </div>
-                        <div>
-                            <strong style="font-size: 18px; color: #1a4b4b;">Booking Confirmed!</strong>
-                            <div style="font-size: 12px; color: #2e7d32;">✓ Your service is confirmed</div>
+                        <div style="background: white; border-radius: 16px; padding: 20px; margin-bottom: 16px;">
+                            <div style="display: grid; gap: 14px;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-ticket-alt" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Reference:</strong><br><span style="color: #1a4b4b; font-family: monospace;">${bookingRef}</span></div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-user" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Provider:</strong><br>${providerName}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-phone" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Phone:</strong><br>${providerPhone || 'Contact provider'}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-star" style="color: #ffc107; width: 24px;"></i>
+                                    <div><strong>Rating:</strong><br>${rating} ⭐ (${reviews} reviews)</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-tag" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Price:</strong><br>${priceRange || 'Call for quote'}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-calendar" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Date:</strong><br>${formattedDate}</div>
+                                </div>
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-clock" style="color: #1a4b4b; width: 24px;"></i>
+                                    <div><strong>Time:</strong><br>${formattedTime}</div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div style="background: white; border-radius: 12px; padding: 16px; margin-bottom: 12px;">
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                            <i class="fas fa-ticket-alt" style="color: #1a4b4b; width: 20px;"></i>
-                            <span><strong>Reference:</strong> ${bookingRef}</span>
+                        <div style="background: #e8f5e9; border-radius: 12px; padding: 14px; text-align: center;">
+                            <i class="fas fa-envelope"></i> A confirmation has been sent to your phone
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                            <i class="fas fa-user" style="color: #1a4b4b; width: 20px;"></i>
-                            <span><strong>Provider:</strong> ${providerName}</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                            <i class="fas fa-star" style="color: #ffc107; width: 20px;"></i>
-                            <span><strong>Rating:</strong> ${rating} ⭐ (${reviews} reviews)</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                            <i class="fas fa-calendar" style="color: #1a4b4b; width: 20px;"></i>
-                            <span><strong>Date:</strong> ${formattedDate}</span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <i class="fas fa-clock" style="color: #1a4b4b; width: 20px;"></i>
-                            <span><strong>Time:</strong> ${formattedTime}</span>
-                        </div>
-                    </div>
-                    <div style="background: #e8f5e9; border-radius: 10px; padding: 12px; text-align: center;">
-                        <i class="fas fa-envelope"></i> A confirmation has been sent to your phone
                     </div>
                 </div>
             `;
@@ -448,7 +452,7 @@
             messagesDiv.appendChild(confirmDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
-        
+                
         async function loadBookings() {
             const bookingsDiv = document.getElementById('bookingsList');
             bookingsDiv.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="spinner"></div> Loading...</div>';
